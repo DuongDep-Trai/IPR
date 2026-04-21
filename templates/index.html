@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SceneClean | AI Object Removal Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">SceneClean Studio</p>
+          <h1>Remove distractions. Rebuild the scene naturally.</h1>
+          <p class="lead">
+            A polished demo app for object removal using computer vision, smart masking,
+            and background inpainting. Upload an image, mark the unwanted object, and
+            export a cleaned result in seconds.
+          </p>
+
+          <div class="hero-points">
+            <div class="hero-point">
+              <span class="hero-point-value">2 modes</span>
+              <span class="hero-point-label">Box and brush masking</span>
+            </div>
+            <div class="hero-point">
+              <span class="hero-point-value">Fast</span>
+              <span class="hero-point-label">Auto scales large images</span>
+            </div>
+            <div class="hero-point">
+              <span class="hero-point-value">Clean UI</span>
+              <span class="hero-point-label">Built for demos and presentations</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hero-card panel">
+          <p class="panel-kicker">Workflow</p>
+          <ol class="workflow">
+            <li>Upload your image</li>
+            <li>Choose box or brush mode</li>
+            <li>Mark the object to remove</li>
+            <li>Generate mask and reconstruction</li>
+            <li>Review, compare, and download</li>
+          </ol>
+          <p class="small-note">
+            Best for project demos, photo cleanup concepts, and ML/CV presentations.
+          </p>
+        </aside>
+      </section>
+
+      <section class="studio">
+        <div class="panel control-panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Controls</p>
+              <h2>Editor Setup</h2>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Upload image</span>
+            <input id="imageInput" type="file" accept="image/*" />
+          </label>
+
+          <div class="mode-switch" role="tablist" aria-label="Selection mode">
+            <button id="boxModeButton" class="mode-button active" data-mode="box" type="button">Box Mode</button>
+            <button id="brushModeButton" class="mode-button" data-mode="brush" type="button">Brush Mode</button>
+          </div>
+
+          <p id="modeDescription" class="mode-description">
+            Draw a rectangle around the unwanted object and let GrabCut refine the foreground.
+          </p>
+
+          <div class="field-group">
+            <label class="field">
+              <span>Padding</span>
+              <input id="paddingInput" type="range" min="0" max="40" value="10" />
+              <strong id="paddingValue">10 px</strong>
+            </label>
+
+            <label class="field">
+              <span>Inpaint radius</span>
+              <input id="radiusInput" type="range" min="1" max="18" value="5" />
+              <strong id="radiusValue">5 px</strong>
+            </label>
+          </div>
+
+          <div class="field-group">
+            <label class="field">
+              <span>Brush size</span>
+              <input id="brushSizeInput" type="range" min="8" max="80" value="28" />
+              <strong id="brushSizeValue">28 px</strong>
+            </label>
+
+            <label class="field">
+              <span>Inpaint method</span>
+              <select id="methodInput">
+                <option value="telea">Telea</option>
+                <option value="ns">Navier-Stokes</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="refineEdgesInput" type="checkbox" checked />
+            <span>Refine mask edges before reconstruction</span>
+          </label>
+
+          <div class="action-row">
+            <button id="resetSelectionButton" class="secondary" disabled type="button">Clear Selection</button>
+            <button id="processButton" class="primary" disabled type="button">Generate Clean Result</button>
+          </div>
+
+          <p id="statusText" class="status">Upload an image to begin.</p>
+        </div>
+
+        <div class="panel editor-panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Canvas</p>
+              <h2>Selection Workspace</h2>
+            </div>
+            <span id="canvasHint" class="canvas-hint">No image loaded</span>
+          </div>
+
+          <div class="canvas-shell">
+            <canvas id="editorCanvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="results-grid">
+        <article class="panel results-panel compare-panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Preview</p>
+              <h2>Before / After</h2>
+            </div>
+            <span id="compareValue" class="compare-value">50%</span>
+          </div>
+
+          <div id="compareFrame" class="compare-frame empty">
+            <img id="compareBefore" alt="Original image" />
+            <img id="compareAfter" alt="Processed image" />
+            <div id="compareDivider" class="compare-divider"></div>
+            <input id="compareSlider" type="range" min="0" max="100" value="50" />
+            <div class="compare-label before">Original</div>
+            <div class="compare-label after">Result</div>
+          </div>
+        </article>
+
+        <article class="panel results-panel metrics-panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Analysis</p>
+              <h2>Process Details</h2>
+            </div>
+          </div>
+
+          <div id="metricsGrid" class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">Image Size</span>
+              <strong id="metricSize">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Mask Area</span>
+              <strong id="metricMaskPixels">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Coverage</span>
+              <strong id="metricCoverage">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Processing Time</span>
+              <strong id="metricProcessing">-</strong>
+            </div>
+          </div>
+
+          <div class="download-row">
+            <a id="downloadLink" class="primary link-button hidden" download="scene-clean-result.png">Download Result</a>
+          </div>
+        </article>
+
+        <article class="panel results-panel preview-panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Mask</p>
+              <h2>Overlay Preview</h2>
+            </div>
+          </div>
+          <img id="overlayPreview" alt="Selection overlay preview" />
+        </article>
+
+        <article class="panel results-panel preview-panel">
+          <div class="panel-header">
+            <div>
+              <p class="panel-kicker">Segmentation</p>
+              <h2>Binary Mask</h2>
+            </div>
+          </div>
+          <img id="maskPreview" alt="Mask preview" />
+        </article>
+      </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>
